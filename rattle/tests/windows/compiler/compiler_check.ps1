@@ -71,7 +71,12 @@ Step 2 'library files equal to the Linux compiler''s (21)' {
         $parts = $line -split '\s+', 2
         $want[$parts[1].Trim('*')] = $parts[0].ToLower()
     }
-    if ($Plant -eq 'byte') { $k = @($want.Keys)[0]; $h = $want[$k]; $want[$k] = ($h.Substring(0, 8) + 'f' + $h.Substring(9)) }
+    if ($Plant -eq 'byte') {
+        $k = @($want.Keys)[0]
+        $h = $want[$k]
+        $digit = if ($h[0] -eq '0') { '1' } else { '0' }
+        $want[$k] = $digit + $h.Substring(1)
+    }
     $bad = @()
     foreach ($name in $want.Keys) {
         $file = Join-Path $out $name
@@ -113,7 +118,7 @@ Step 3 'the eight first programs run and print what expected.txt says' {
 # 4 to 6: the proving chain of three crates (low: the prelude only; dep: `fn seven() -> u8 ensures { result == 7 }`; app calls it).
 $chain = Join-Path $work 'chain'
 Copy-Item -Recurse "$ref\chain" $chain
-if ($Plant -eq 'claim') { (Get-Content "$chain\app_false.rt" -Raw).Replace('8', '7') | Set-Content -Encoding UTF8 "$chain\app_false.rt" }
+if ($Plant -eq 'claim') { Copy-Item -LiteralPath "$chain\app.rt" -Destination "$chain\app_false.rt" -Force }
 Push-Location $chain
 $logic = @('--logic-hashes', 'hashes'); foreach ($l in Get-Content args.rel) { $logic += '--logic'; $logic += $l }
 $libs = @('--library-crates', 'low', '--threads', '8')
